@@ -449,11 +449,13 @@ export const qunfangLibrarySkills = {
 					.set("ai", () => true)
 					.forResult();
 				if (!exchange?.bool) return;
-				const choice = await player
-					.chooseControl(["交换「多/一张」", "交换「弃牌堆/手牌区」"])
-					.set("prompt", "惊颜：请选择要交换的一组①和②")
-					.set("ai", () => "交换「多/一张」")
-					.forResultControl();
+				const choice = (
+					await player
+						.chooseControl(["交换「多/一张」", "交换「弃牌堆/手牌区」"])
+						.set("prompt", "惊颜：请选择要交换的一组①和②")
+						.set("ai", () => "交换「多/一张」")
+						.forResult()
+				)?.control;
 				if (choice === "交换「多/一张」") {
 					player.storage.qunfang_jingyan_swap_count = !player.storage.qunfang_jingyan_swap_count;
 				} else if (choice === "交换「弃牌堆/手牌区」") {
@@ -482,7 +484,7 @@ export const qunfangLibrarySkills = {
 					}
 					return true;
 				},
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					traceJingyanEvent(trigger, player, event.triggername || trigger.name);
 				},
 			},
@@ -551,15 +553,17 @@ export const qunfangLibrarySkills = {
 				if (canEqual) controls.push("等于");
 				if (canGreater) controls.push("大于");
 				if (canLess) controls.push("小于");
-				const control = await player
-					.chooseControl(controls)
-					.set("prompt", "媄嬿：请选择要执行的分支")
-					.set("ai", () => {
-						if (controls.includes("大于")) return "大于";
-						if (controls.includes("等于")) return "等于";
-						return controls[0];
-					})
-					.forResultControl();
+				const control = (
+					await player
+						.chooseControl(controls)
+						.set("prompt", "媄嬿：请选择要执行的分支")
+						.set("ai", () => {
+							if (controls.includes("大于")) return "大于";
+							if (controls.includes("等于")) return "等于";
+							return controls[0];
+						})
+						.forResult()
+				)?.control;
 				if (control === "等于") mode = "equal";
 				else if (control === "大于") mode = "greater";
 				else if (control === "小于") mode = "less";
@@ -576,16 +580,18 @@ export const qunfangLibrarySkills = {
 				const equipCount = target.countCards("e");
 				let amount = 1;
 				if (equipCount > 0) {
-					const amountControl = await player
-						.chooseControl(["一", String(equipCount)])
-						.set("prompt", "媄嬿：请选择令其交给你的牌数")
-						.set("ai", () => {
-							const target = get.event().target;
-							return get.attitude(get.player(), target) < 0 ? String(get.event().equipCount) : "一";
-						})
-						.set("target", target)
-						.set("equipCount", equipCount)
-						.forResultControl();
+					const amountControl = (
+						await player
+							.chooseControl(["一", String(equipCount)])
+							.set("prompt", "媄嬿：请选择令其交给你的牌数")
+							.set("ai", () => {
+								const target = get.event().target;
+								return get.attitude(get.player(), target) < 0 ? String(get.event().equipCount) : "一";
+							})
+							.set("target", target)
+							.set("equipCount", equipCount)
+							.forResult()
+					)?.control;
 					amount = amountControl === String(equipCount) ? equipCount : 1;
 				}
 				const giveCardResult = await target
@@ -609,13 +615,15 @@ export const qunfangLibrarySkills = {
 				player.logSkill("qunfang_meiyan", target);
 				const slots = getMeiyanEnabledSlots(target);
 				if (!slots.length) return;
-				const slotControl = await player
-					.chooseControl(
-						slots.map((item) => item[1])
-					)
-					.set("prompt", "媄嬿：请选择要置入的装备栏")
-					.set("ai", () => slots[0][1])
-					.forResultControl();
+				const slotControl = (
+					await player
+						.chooseControl(
+							slots.map((item) => item[1])
+						)
+						.set("prompt", "媄嬿：请选择要置入的装备栏")
+						.set("ai", () => slots[0][1])
+						.forResult()
+				)?.control;
 				const slot = slots.find((item) => item[1] === slotControl)?.[0];
 				if (!slot) return;
 				const cardResult = await player

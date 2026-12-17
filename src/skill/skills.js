@@ -490,7 +490,7 @@ function getJiahongVcardList(event, player) {
 		}
 		if (type !== "trick" && type !== "delay") return false;
 		const suits = getJiahongTrickSuits(name, nature);
-		if (!suits.length || suits.some((suit) => targetSuits.includes(suit))) return false;
+		if (!suits.length || suits.every((suit) => targetSuits.includes(suit))) return false;
 		const card = get.autoViewAs({ name, nature, isCard: true }, "unsure");
 		return event.filterCard(card, player, event);
 	});
@@ -1310,7 +1310,7 @@ export const skills = {
 				forced: true,
 				popup: false,
 				priority: 20,
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					const phase = getShoudaoPhaseName(event.triggername || trigger.name);
 					if (!phase) return;
 					if (trigger.player == player) {
@@ -1325,7 +1325,7 @@ export const skills = {
 				silent: true,
 				forced: true,
 				popup: false,
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					const phase = getShoudaoPhaseName(event.triggername || trigger.name);
 					if (!phase) return;
 					player.storage.qunfang_shoudao_round_executed ??= [];
@@ -1673,16 +1673,18 @@ export const skills = {
 				await player.give(result.cards, target);
 			}
 			const controls = ["本回合造成的伤害+1", "出牌阶段使用【杀】的次数上限+1直到本轮结束"];
-			const choice = await player
-				.chooseControl(controls)
-				.set("prompt", "鸾佩：选择一项强化效果")
-				.set("ai", () => {
-					const { target, player } = get.event();
-					if (get.attitude(player, target) > 0) return "出牌阶段使用【杀】的次数上限+1直到本轮结束";
-					return "本回合造成的伤害+1";
-				})
-				.set("target", target)
-				.forResultControl();
+				const choice = (
+					await player
+						.chooseControl(controls)
+						.set("prompt", "鸾佩：选择一项强化效果")
+						.set("ai", () => {
+							const { target, player } = get.event();
+							if (get.attitude(player, target) > 0) return "出牌阶段使用【杀】的次数上限+1直到本轮结束";
+							return "本回合造成的伤害+1";
+						})
+						.set("target", target)
+						.forResult()
+				)?.control;
 			if (choice === "出牌阶段使用【杀】的次数上限+1直到本轮结束") {
 				addLuanpeiSha(target, 1);
 			} else {
@@ -1800,7 +1802,7 @@ export const skills = {
 				logTarget(event, player, name, target) {
 					return target;
 				},
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					const target = event.indexedData;
 					player.storage.qunfang_tongzheng_targets ??= [];
 					player.storage.qunfang_tongzheng_targets.add(target);
@@ -1816,7 +1818,7 @@ export const skills = {
 					if (name == "damageSource") return event.source === player;
 					return !!event.source && (event.source === player || getTongzhengTargets(player).includes(event.source));
 				},
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					updateTongzhengMark(player);
 				},
 			},
@@ -1842,7 +1844,7 @@ export const skills = {
 				trigger: { global: "phaseAfter" },
 				forced: true,
 				popup: false,
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					clearTongzhengStorage(player);
 				},
 			},
@@ -2078,7 +2080,7 @@ export const skills = {
 				filter(event, player) {
 					return getQunfangHuilieStorage(player).length > 0;
 				},
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					clearQunfangHuilieEffect(player);
 				},
 			},
@@ -2090,7 +2092,7 @@ export const skills = {
 				filter(event, player) {
 					return getQunfangHuilieStorage(player).includes(event.player.playerid);
 				},
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					player.storage.qunfang_huilie_buffed = getQunfangHuilieStorage(player).filter((id) => id !== trigger.player.playerid);
 					if (player.storage.qunfang_huilie_buffed.length) {
 						player.markSkill("qunfang_huilie");
@@ -2274,7 +2276,7 @@ export const skills = {
 				trigger: { global: ["loseAfter", "loseAsyncAfter", "cardsDiscardAfter"] },
 				forced: true,
 				popup: false,
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					const cards = getQunfangDiscardedCardsFromEvent(trigger, player);
 					if (cards.length) {
 						addQunfangFushengDiscardHistory(player, cards);
@@ -2550,7 +2552,11 @@ export const skills = {
 		},
 		ai: {
 			order: 6,
-			result: { player: 1 },
+			result: {
+				player(player) {
+					return game.hasPlayer((target) => get.attitude(player, target) < 0 && target.isDamaged()) ? 1 : 0;
+				},
+			},
 		},
 	},
 	qunfang_xuanshi: {

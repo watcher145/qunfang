@@ -430,7 +430,7 @@ export const qunfangZhaoxiangSkills = {
 					}
 					return event.name !== "phase" || game.phaseNumber === 0;
 				},
-				content(event, trigger, player) {
+				async content(event, trigger, player) {
 					initMeiyingMarks(player);
 				},
 			},
